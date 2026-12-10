@@ -189,7 +189,7 @@ export function passA(L, gray) {
 // Pasada A del modelo A separado (loca.json, synth/loca.py): foto a LA.side px -> mapas a stride 4: centro, una cresta por
 // esquina (TL, TR, BR, BL de la hoja), desplazamiento fino por esquina (subpíxel), desplazamiento grueso centro -> esquinas y «cortada».
 // Cada centro agrupa sus esquinas: el pico de la cresta de esquina más fuerte dentro de un radio de la esquina gruesa.
-export function passA2(LA, gray) {
+export function passA2(LA, gray, th = 0.5) {
   const side = LA.side, { g, sc } = toA512(gray, side), s = LA.stride, hd = LA.heads, of = LA.offset_fine, oc = LA.offset_coarse;
   const Y = forward(LA, normalize(g), side, side), { H, W } = Y, ch = (c) => Y.d.subarray(c * H * W, (c + 1) * H * W);
   const peaksOf = (m, th) => { // máximos locales 3×3 con logit > th (en empate gana el primero en orden de lectura)
@@ -207,7 +207,7 @@ export function passA2(LA, gray) {
   };
   const cen = ch(hd.center), kp = hd.corner.map((c) => peaksOf(ch(c), Math.log(0.1 / 0.9)));
   const found = [];
-  for (const [x, y, v] of peaksOf(cen, 0)) {
+  for (const [x, y, v] of peaksOf(cen, Math.log(th / (1 - th)))) {
     const o = y * W + x, cx = pos(x, s), cy = pos(y, s);
     const coarse = [0, 1, 2, 3].map((k) => [cx + ch(hd.coarse[2 * k])[o] * oc, cy + ch(hd.coarse[2 * k + 1])[o] * oc]);
     const size = Math.hypot(coarse[2][0] - coarse[0][0], coarse[2][1] - coarse[0][1]), rad = Math.max(24, 0.2 * size);
